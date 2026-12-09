@@ -35,3 +35,6 @@ out/
 npm-debug.log*
 yarn-debug.log*
 *.log
+
+# 調査報告・スクリプトなどの作業出力（CLAUDE.md参照）
+/output/
