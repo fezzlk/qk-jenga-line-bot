@@ -1,14 +1,8 @@
 import { Router, type ErrorRequestHandler } from "express";
-import {
-  middleware,
-  JSONParseError,
-  SignatureValidationFailed,
-  type WebhookEvent,
-  type WebhookRequestBody,
-} from "@line/bot-sdk";
+import { middleware, JSONParseError, SignatureValidationFailed, type webhook } from "@line/bot-sdk";
 import { env } from "../config/env.js";
 
-type LineEventHandler = { handle(event: WebhookEvent): Promise<void> };
+type LineEventHandler = { handle(event: webhook.Event): Promise<void> };
 
 // Express 4 async route handlers don't forward promise rejections to
 // next()/the error middleware, so a rejection here would otherwise become an
@@ -17,7 +11,7 @@ type LineEventHandler = { handle(event: WebhookEvent): Promise<void> };
 // (e.g. a missing PuzzleRound) from taking down in-flight handling of the
 // others in the same batch, and still returns 200 so LINE doesn't retry.
 export async function handleEventsSafely(
-  events: WebhookEvent[],
+  events: webhook.Event[],
   handleLineEvent: LineEventHandler,
 ): Promise<void> {
   await Promise.all(
@@ -48,7 +42,7 @@ const handleWebhookError: ErrorRequestHandler = (err, _req, res, next) => {
 export function createWebhookRouter(
   handleLineEvent: LineEventHandler,
   // Sees every verified batch before it's handled (the playground plugin records groups here).
-  onEvents?: (events: WebhookEvent[]) => Promise<void>,
+  onEvents?: (events: webhook.Event[]) => Promise<void>,
 ): Router {
   const router = Router();
 
@@ -56,7 +50,7 @@ export function createWebhookRouter(
     "/callback",
     middleware({ channelSecret: env.lineChannelSecret }),
     async (req, res) => {
-      const body = req.body as WebhookRequestBody;
+      const body = req.body as webhook.CallbackRequest;
       await onEvents?.(body.events);
       await handleEventsSafely(body.events, handleLineEvent);
       res.status(200).end();

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WebhookEvent } from "@line/bot-sdk";
+import type { webhook } from "@line/bot-sdk";
 import { handleEventsSafely } from "../../src/routes/webhook.js";
 
-function makeEvent(id: string): WebhookEvent {
+function makeEvent(id: string): webhook.Event {
   return {
     type: "message",
     mode: "active",
@@ -18,7 +18,7 @@ function makeEvent(id: string): WebhookEvent {
 describe("handleEventsSafely", () => {
   it("does not reject when a single event's handling throws", async () => {
     const handleLineEvent = {
-      handle: vi.fn(async (event: WebhookEvent) => {
+      handle: vi.fn(async (event: webhook.Event) => {
         if (event.webhookEventId === "bad") {
           throw new Error("PuzzleRound not found for group");
         }
@@ -40,7 +40,7 @@ describe("handleEventsSafely", () => {
   it("still processes every event when one of them throws", async () => {
     const handled: string[] = [];
     const handleLineEvent = {
-      handle: vi.fn(async (event: WebhookEvent) => {
+      handle: vi.fn(async (event: webhook.Event) => {
         if (event.webhookEventId === "bad") throw new Error("boom");
         handled.push(event.webhookEventId);
       }),
