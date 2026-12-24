@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import type { messagingApi, WebhookEvent } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
 import { handleEventsSafely } from "../routes/webhook.js";
 import {
   PLAYGROUND_REPLY_TOKEN_PREFIX,
@@ -22,7 +22,7 @@ export class PlaygroundError extends Error {
   }
 }
 
-type LineEventHandler = { handle(event: WebhookEvent): Promise<void> };
+type LineEventHandler = { handle(event: webhook.Event): Promise<void> };
 
 /** LINE accepts at most 5 message objects per push. */
 const MAX_MESSAGES_PER_PUSH = 5;
@@ -31,7 +31,7 @@ function messageId(): string {
   return `${randomInt(1, 10)}${Array.from({ length: 17 }, () => randomInt(0, 10)).join("")}`;
 }
 
-function sourceOf(groupId: string, userId: string): WebhookEvent["source"] {
+function sourceOf(groupId: string, userId: string): webhook.Source {
   if (groupId.startsWith("R")) return { type: "room", roomId: groupId, userId };
   return { type: "group", groupId, userId };
 }
@@ -57,7 +57,7 @@ function echoText(user: PlaygroundUser, action: PlaygroundAction): string {
 }
 
 /** How a real user's event reads in the log, or null for events not worth showing. */
-function realEventText(event: WebhookEvent): string | null {
+function realEventText(event: webhook.Event): string | null {
   if (event.type === "postback") return `［ボタン］${event.postback.data}`;
   if (event.type !== "message") return null;
   if (event.message.type === "text") return event.message.text;
@@ -93,9 +93,10 @@ export class PlaygroundService {
    * the controller can list them (one write per group/user pair per instance),
    * and in allowed groups logs what the real user did and what the bot answered.
    */
-  async recordRealEvents(events: WebhookEvent[]): Promise<void> {
+  async recordRealEvents(events: webhook.Event[]): Promise<void> {
     for (const event of events) {
       const source = event.source;
+      if (!source) continue;
       const groupId =
         source.type === "group" ? source.groupId : source.type === "room" ? source.roomId : null;
       if (!groupId) continue;
@@ -163,7 +164,7 @@ export class PlaygroundService {
       replyToken,
       source: sourceOf(groupId, userId),
     };
-    let event: WebhookEvent;
+    let event: webhook.Event;
     let releaseImage = () => {};
     switch (action.type) {
       case "text":
@@ -188,7 +189,7 @@ export class PlaygroundService {
           ...base,
           type: "postback",
           postback: { data: action.data, ...(action.params ? { params: action.params } : {}) },
-        } as WebhookEvent;
+        } as webhook.Event;
         break;
       case "memberJoined":
         event = {

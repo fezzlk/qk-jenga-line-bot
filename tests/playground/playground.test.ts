@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
-import type { messagingApi, WebhookEvent } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
 import { HandleLineEventUseCase } from "../../src/useCases/HandleLineEventUseCase.js";
 import { RoundSetupUseCase } from "../../src/useCases/RoundSetupUseCase.js";
 import { RecruitUseCase } from "../../src/useCases/RecruitUseCase.js";
@@ -90,7 +90,7 @@ async function setup() {
   const service = new PlaygroundService(store, playgroundLine, handler, new Set([GROUP]));
 
   /** The real user acting in the LINE app (a real webhook, answered with a real reply). */
-  async function aliceDoes(part: Pick<WebhookEvent, "type"> & Record<string, unknown>) {
+  async function aliceDoes(part: Pick<webhook.Event, "type"> & Record<string, unknown>) {
     const event = {
       mode: "active",
       timestamp: 0,
@@ -99,7 +99,7 @@ async function setup() {
       replyToken: "real-reply-token",
       source: { type: "group", groupId: GROUP, userId: "Ualice" },
       ...part,
-    } as WebhookEvent;
+    } as webhook.Event;
     await service.recordRealEvents([event]);
     await handler.handle(event);
     return line.replies.at(-1)!.messages;

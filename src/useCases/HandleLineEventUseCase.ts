@@ -1,4 +1,4 @@
-import type { messagingApi, WebhookEvent } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
 import { PuzzleRoundRepository } from "../repositories/PuzzleRoundRepository.js";
 import { AnswerSessionRepository } from "../repositories/AnswerSessionRepository.js";
 import { StartCreationUseCase } from "./commands/StartCreationUseCase.js";
@@ -41,8 +41,9 @@ export type HandlerDeps = {
   lineMessaging: LineReplier;
 };
 
-function extractGroupId(event: WebhookEvent): string | undefined {
+function extractGroupId(event: webhook.Event): string | undefined {
   const { source } = event;
+  if (!source) return undefined;
   if (source.type === "group") return source.groupId;
   if (source.type === "room") return source.roomId;
   if (source.type === "user") return `user:${source.userId}`;
@@ -52,12 +53,13 @@ function extractGroupId(event: WebhookEvent): string | undefined {
 export class HandleLineEventUseCase {
   constructor(private readonly deps: HandlerDeps) {}
 
-  async handle(event: WebhookEvent): Promise<void> {
+  async handle(event: webhook.Event): Promise<void> {
     if (event.type !== "message" && event.type !== "postback") return;
     const replyToken = event.replyToken;
     const groupId = extractGroupId(event);
-    const userId = event.source.userId;
-    if (!groupId || !userId) return;
+    const userId = event.source?.userId;
+    // LINE omits these when the bot can't or shouldn't answer (e.g. standby mode).
+    if (!replyToken || !groupId || !userId) return;
 
     let messages: messagingApi.Message[] = [];
     if (event.type === "postback") {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { messagingApi, WebhookEvent } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
 import { HandleLineEventUseCase } from "../../src/useCases/HandleLineEventUseCase.js";
 import { RoundSetupUseCase } from "../../src/useCases/RoundSetupUseCase.js";
 import { RecruitUseCase } from "../../src/useCases/RecruitUseCase.js";
@@ -81,7 +81,7 @@ function setup() {
       type: "message",
       source: source(userId),
       message: { id: "m", type: "text", text, quoteToken: "q" },
-    } as WebhookEvent);
+    } as webhook.Event);
     return last();
   }
   async function sendImage(userId: string, messageId: string) {
@@ -90,7 +90,7 @@ function setup() {
       type: "message",
       source: source(userId),
       message: { id: messageId, type: "image", quoteToken: "q", contentProvider: { type: "line" } },
-    } as WebhookEvent);
+    } as webhook.Event);
     return last();
   }
   async function postback(userId: string, data: string) {
@@ -99,7 +99,7 @@ function setup() {
       type: "postback",
       source: source(userId),
       postback: { data },
-    } as WebhookEvent);
+    } as webhook.Event);
     return last();
   }
   /** Taps the Quick Reply button labelled `label` on the given (default: latest) reply. */
